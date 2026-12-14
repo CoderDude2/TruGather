@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from tkinter import ttk
 
-from file_manager import ErrorType, FileManager, NCError, NCFile, is_internet_connected
+from file_manager import CaseType, ErrorType, FileManager, NCError, NCFile, is_internet_connected
 
 
 @dataclass
@@ -185,11 +185,11 @@ class InfoWidget(tk.Frame):
                 self.duplicates.clear()
 
                 results = fm.cur.execute(
-                    "SELECT nc_file_path, nc_file_modified_time, error_type, error_msg FROM nc_files JOIN errors USING (nc_file_id)"
+                    "SELECT nc_file_path, case_type, nc_file_modified_time, error_type, error_msg FROM nc_files JOIN errors USING (nc_file_id)"
                 )
                 for row in results:
-                    nc_file: NCFile = NCFile(Path(row[0]), row[1])
-                    nc_error: NCError = NCError(ErrorType(row[2]), row[3])
+                    nc_file: NCFile = NCFile(Path(row[0]), CaseType(row[1]), row[2])
+                    nc_error: NCError = NCError(ErrorType(row[3]), row[4])
                     self.gui_errors.append(GUIError(nc_file, nc_error))
 
                 for duplicate in fm.get_duplicates():

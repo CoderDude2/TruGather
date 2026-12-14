@@ -13,10 +13,11 @@ import threading
 
 TODAYS_DATE: str = datetime.datetime.isoformat(datetime.datetime.now())[:10]
 BASE_DIR: Path = Path(__file__).resolve().parent
-ERP_DIR: Path = Path(r"\\192.168.1.100\Trubox\####ERP_RM####")
+ERP_DIR: Path = Path(r"\\10.10.60.11\Trubox\####ERP_RM####")
 
 prg_regex: re.Pattern = re.compile(r"(\d{4,})([A-Za-z.]+)")
 asc_folder_regex: re.Pattern = re.compile(r"\d+.\d+_ASC_\((\d+)\)")
+asc_folder_regex_straumann: re.Pattern = re.compile(r"\d+.\d+_ASC_Straumann_\((\d+)\)")
 folder_regex: re.Pattern = re.compile(r"(\d+) ?\((\d+)?\) ?([A-Za-z\+ ]+)?")
 first_line_regex: re.Pattern = re.compile(
     r"O(?P<id>[0-9]{4})\((?P<connection>[a-zA-Z0-9\-]+)\)"
@@ -77,7 +78,7 @@ class NCError:
 
 
 def is_internet_connected() -> bool:
-    conn = httplib.HTTPConnection("192.168.1.100", timeout=5)
+    conn = httplib.HTTPConnection("10.10.60.11", timeout=5)
     try:
         conn.request("HEAD", "/")
         return True
@@ -783,10 +784,66 @@ class FileProcessor:
                             (asc_folder / nc_file.path.name).resolve(),
                         )
             fm.con.close()
-            asc_folder.rename(
-                NC_FOLDER
-                / f"{todays_date.month}.{todays_date.day}_ASC_({len(list(asc_folder.iterdir()))})"
-            )
+            tries = 0
+            while tries < 10:
+                try:
+                    asc_folder.rename(
+                        NC_FOLDER
+                        / f"{todays_date.month}.{todays_date.day}_ASC_({len(list(asc_folder.iterdir()))})"
+                    )
+                    break
+                except FileNotFoundError:
+                   print(tries)
+                   tries += 1 
+        except PermissionError:
+            fm.con.close()
+
+        fm.con.close()
+
+    def gather_all_asc_files_straumann(self) -> None:
+        fm = FileManager()
+        todays_date = datetime.datetime.now().date()
+        try:
+            if not is_internet_connected():
+                fm.con.close()
+                return
+            asc_folder: Path | None = None
+            for file in NC_FOLDER.iterdir():
+                if file.is_dir() and asc_folder_regex_straumann.match(file.name):
+                    asc_folder = file
+
+            if not asc_folder:
+                asc_folder = (
+                    NC_FOLDER / f"{todays_date.month}.{todays_date.day}_ASC_Straumann_(0)"
+                )
+
+            asc_folder.mkdir(exist_ok=True)
+            for nc_file in fm.get_all_nc_files():
+                if not is_internet_connected():
+                    break
+                if fm.get_errors(nc_file):
+                    continue
+                with nc_file.path.open("r") as f:
+                    first_line = f.readline()
+
+                if "ASC" in first_line and ("SBS" in first_line or "SBN" in first_line or "SBR" in first_line):
+                    if not (asc_folder / nc_file.path.name).exists():
+                        shutil.copy2(
+                            nc_file.path.resolve(),
+                            (asc_folder / nc_file.path.name).resolve(),
+                        )
+            fm.con.close()
+            tries = 0
+            while tries < 10:
+                try:
+                    asc_folder.rename(
+                        NC_FOLDER
+                        / f"{todays_date.month}.{todays_date.day}_ASC_Straumann_({len(list(asc_folder.iterdir()))})"
+                    )
+                    break
+                except FileNotFoundError:
+                   print(tries)
+                   tries += 1
         except FileNotFoundError:
             fm.con.close()
 
