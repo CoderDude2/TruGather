@@ -196,6 +196,13 @@ class App(tk.Tk):
             pady=5,
             command=self.fp.gather_all_asc_files,
         )
+        self.gather_asc_straumann_button: tk.Button = tk.Button(
+            master=self.control_frame,
+            text="Gather All ASC (Straumann)",
+            padx=20,
+            pady=5,
+            command=self.fp.gather_all_asc_files_straumann,
+        )
         self.stat_panel: StatPanel = StatPanel(self.control_frame)
 
         self.info_widget = info_widget.InfoWidget()
@@ -203,6 +210,7 @@ class App(tk.Tk):
         self.auto_gather_checkbutton.pack(side=tk.TOP)
         self.gather_prg_button.pack(fill=tk.X, side=tk.TOP)
         self.gather_asc_button.pack(fill=tk.X, side=tk.TOP)
+        self.gather_asc_straumann_button.pack(fill=tk.X, side=tk.TOP)
         self.stat_panel.pack(fill=tk.X, side=tk.TOP)
 
         self.control_frame.grid(row=0, column=0, sticky="nsew")
